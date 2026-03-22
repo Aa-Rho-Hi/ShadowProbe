@@ -1,0 +1,7 @@
+venv/
+data/repositories/
+
+# Python cache and local env artifacts
+__pycache__/
+*.pyc
+.DS_Store

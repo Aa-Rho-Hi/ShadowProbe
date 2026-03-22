@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ShadowProbe Report</title>
+  <style>
+    :root {
+      --bg: #efe9de;
+      --panel: #fffaf2;
+      --ink: #171511;
+      --muted: #5e584f;
+      --line: #d9c9ab;
+      --critical: #7a1f14;
+      --high: #b14a1d;
+      --medium: #c9851a;
+      --low: #3d6c5d;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      font-family: Georgia, "Times New Roman", serif;
+      background:
+        linear-gradient(180deg, rgba(255,255,255,0.15), rgba(255,255,255,0)),
+        linear-gradient(180deg, #f5f1e8 0%, var(--bg) 100%);
+    }
+
+    .shell {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 34px 18px 72px;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 22px;
+    }
+
+    .backlink {
+      color: #6f2416;
+      text-decoration: none;
+      font-weight: 700;
+    }
+
+    .headline {
+      background: rgba(255, 250, 242, 0.92);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      padding: 24px;
+      margin-bottom: 22px;
+    }
+
+    h1, h2, h3 {
+      margin-top: 0;
+    }
+
+    h1 {
+      margin-bottom: 10px;
+      font-size: clamp(2rem, 4.8vw, 3.8rem);
+      line-height: 1;
+    }
+
+    .subtle {
+      color: var(--muted);
+      line-height: 1.55;
+      word-break: break-word;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .stat {
+      background: rgba(255, 250, 242, 0.92);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 18px;
+    }
+
+    .stat strong {
+      display: block;
+      font-size: 2rem;
+      margin-bottom: 6px;
+    }
+
+    .findings {
+      display: grid;
+      gap: 18px;
+    }
+
+    .finding {
+      background: rgba(255, 250, 242, 0.96);
+      border: 1px solid var(--line);
+      border-left: 10px solid var(--medium);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 14px 40px rgba(49, 37, 22, 0.08);
+    }
+
+    .finding.critical { border-left-color: var(--critical); }
+    .finding.high { border-left-color: var(--high); }
+    .finding.medium { border-left-color: var(--medium); }
+    .finding.low { border-left-color: var(--low); }
+
+    .finding-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: baseline;
+      margin-bottom: 10px;
+    }
+
+    .finding-title {
+      font-size: 1.3rem;
+    }
+
+    .pill {
+      display: inline-block;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.9rem;
+      margin-right: 8px;
+      margin-bottom: 8px;
+      background: #fffdf8;
+    }
+
+    pre {
+      margin: 14px 0 0;
+      padding: 14px;
+      border-radius: 14px;
+      overflow-x: auto;
+      background: #211b18;
+      color: #f6efe8;
+      font-size: 0.92rem;
+      line-height: 1.55;
+    }
+
+    .empty {
+      background: rgba(255, 250, 242, 0.96);
+      border: 1px dashed var(--line);
+      border-radius: 20px;
+      padding: 22px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 920px) {
+      .stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 560px) {
+      .stats {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <div class="topbar">
+      <a class="backlink" href="{{ url_for('index') }}">New Scan</a>
+      <div class="subtle">Reports: <code>{{ result.json_report_path }}</code> and <code>{{ result.markdown_report_path }}</code></div>
+    </div>
+
+    <section class="headline">
+      <h1>Analysis Report</h1>
+      <div class="subtle">Repository: <strong>{{ result.repository.url }}</strong></div>
+      <div class="subtle">Local path: <code>{{ result.repository.local_path }}</code></div>
+      <div class="subtle">Reused checkout: {{ result.repository.reused_existing_checkout }}</div>
+    </section>
+
+    <section class="stats">
+      <div class="stat">
+        <strong>{{ result.counts.total_findings }}</strong>
+        <span>Total Findings</span>
+      </div>
+      <div class="stat">
+        <strong>{{ result.repository_profile.source_files }}</strong>
+        <span>Source Files</span>
+      </div>
+      <div class="stat">
+        <strong>{{ result.counts.bandit_findings }}</strong>
+        <span>Bandit</span>
+      </div>
+      <div class="stat">
+        <strong>{{ result.counts.semgrep_findings }}</strong>
+        <span>Semgrep</span>
+      </div>
+      <div class="stat">
+        <strong>{{ result.report.summary.by_level.get('critical', 0) }}</strong>
+        <span>Critical</span>
+      </div>
+      <div class="stat">
+        <strong>{{ result.report.summary.by_level.get('high', 0) }}</strong>
+        <span>High</span>
+      </div>
+    </section>
+
+    {% if result.repository_profile.notes %}
+    <section class="headline">
+      <h2>Repository Profile</h2>
+      <div class="subtle">Languages: {{ result.repository_profile.languages or 'none detected' }}</div>
+      {% for note in result.repository_profile.notes %}
+      <p><strong>Note:</strong> {{ note }}</p>
+      {% endfor %}
+    </section>
+    {% endif %}
+
+    <section class="findings">
+      {% if result.report.findings %}
+        {% for finding in result.report.findings %}
+        <article class="finding {{ finding.risk_level }}">
+          <div class="finding-header">
+            <div class="finding-title">{{ finding.title }}</div>
+            <div><strong>{{ finding.risk_score }}</strong>/100</div>
+          </div>
+
+          <div>
+            <span class="pill">Tool: {{ finding.tool }}</span>
+            <span class="pill">Rule: {{ finding.rule_id }}</span>
+            <span class="pill">Severity: {{ finding.severity }}</span>
+            <span class="pill">Risk: {{ finding.risk_level }}</span>
+            <span class="pill">Exploitability: {{ finding.exploitability }}</span>
+          </div>
+
+          <p><strong>Location:</strong> <code>{{ finding.file_path }}:{{ finding.line_start }}</code></p>
+          <p><strong>Static finding:</strong> {{ finding.message }}</p>
+          <p><strong>AI reasoning:</strong> {{ finding.ai_reasoning or 'No AI reasoning available.' }}</p>
+          <pre>{{ finding.vulnerable_snippet }}</pre>
+        </article>
+        {% endfor %}
+      {% else %}
+        <div class="empty">
+          {% if result.repository_profile.source_files == 0 %}
+          This repository does not contain supported source files for ShadowProbe to analyze.
+          The current checkout appears to be documentation, metadata, or a curated resource list,
+          so zero findings are expected for this scan.
+          {% else %}
+          No findings were prioritized for this repository. This may mean the codebase is clean,
+          the active ruleset is too narrow, or additional heuristics are needed for broader discovery.
+          {% endif %}
+        </div>
+      {% endif %}
+    </section>
+  </main>
+</body>
+</html>

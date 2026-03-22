@@ -1,0 +1,175 @@
+rules:
+  - id: shadowprobe-js-command-injection-exec
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: User-controlled data reaches child_process.exec.
+    patterns:
+      - pattern-either:
+          - pattern: exec(`${...$X}`, ...)
+          - pattern: exec($X + ..., ...)
+          - pattern: exec(... + $X, ...)
+
+  - id: shadowprobe-js-command-injection-spawn
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: Dynamic command execution through child_process.spawn.
+    pattern: spawn($CMD, ...)
+    metadata:
+      shortDescription: Potentially unsafe spawn of attacker-controlled command
+
+  - id: shadowprobe-js-sqli-sequelize-query-concat
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: SQL query built using string concatenation.
+    patterns:
+      - pattern: $DB.query("..." + $INPUT)
+      - metavariable-regex:
+          metavariable: $DB
+          regex: .*sequelize|.*db|.*database|.*conn|.*connection
+
+  - id: shadowprobe-js-sqli-sequelize-template-string
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: SQL query built with template-string interpolation.
+    patterns:
+      - pattern-either:
+          - pattern: $DB.query(`...${$INPUT}...`)
+          - pattern: models.sequelize.query(`...${$INPUT}...`)
+          - pattern: sequelize.query(`...${$INPUT}...`)
+      - metavariable-regex:
+          metavariable: $INPUT
+          regex: .+
+
+  - id: shadowprobe-js-express-xss-send
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: Unsanitized request data sent into HTML response.
+    patterns:
+      - pattern: $RES.send("..." + $INPUT + "...")
+      - metavariable-regex:
+          metavariable: $INPUT
+          regex: req\.(query|body|params).*
+
+  - id: shadowprobe-js-open-redirect
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: Redirect target derived from request input.
+    patterns:
+      - pattern-either:
+          - pattern: $RES.redirect($URL)
+          - pattern: $RES.redirect(encodeURI($URL))
+      - metavariable-regex:
+          metavariable: $URL
+          regex: req\.(query|body|params).*
+
+  - id: shadowprobe-js-open-redirect-via-variable
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: Redirect target flows from request input through a local variable.
+    patterns:
+      - pattern-inside: |
+          $URL = req.$SOURCE.$KEY ...
+          ...
+      - pattern: $RES.redirect($URL)
+      - metavariable-regex:
+          metavariable: $SOURCE
+          regex: query|body|params
+
+  - id: shadowprobe-js-eval
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: eval executes dynamically built code.
+    pattern: eval($EXPR)
+
+  - id: shadowprobe-js-yaml-load
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: YAML parsing may be unsafe when loading attacker-influenced content.
+    pattern-either:
+      - pattern: yaml.load($DATA)
+      - pattern: YAML.load($DATA)
+
+  - id: shadowprobe-php-file-include
+    languages: [php]
+    severity: ERROR
+    message: File include uses attacker-controlled input.
+    patterns:
+      - pattern-either:
+          - pattern: include($_GET[...])
+          - pattern: include_once($_GET[...])
+          - pattern: require($_GET[...])
+          - pattern: require_once($_GET[...])
+          - pattern: include($_POST[...])
+          - pattern: require($_POST[...])
+
+  - id: shadowprobe-php-eval-user-input
+    languages: [php]
+    severity: ERROR
+    message: eval is executed on attacker-controlled input.
+    patterns:
+      - pattern-either:
+          - pattern: eval($_GET[...])
+          - pattern: eval($_POST[...])
+          - pattern: eval($_REQUEST[...])
+
+  - id: shadowprobe-php-sqli-mysql-query
+    languages: [php]
+    severity: ERROR
+    message: SQL query concatenates user input.
+    patterns:
+      - pattern-either:
+          - pattern: mysql_query("..." . $_GET[...] . "...")
+          - pattern: mysqli_query($CONN, "..." . $_GET[...] . "...")
+          - pattern: mysqli_query($CONN, "..." . $_POST[...] . "...")
+
+  - id: shadowprobe-python-pickle-loads
+    languages: [python]
+    severity: ERROR
+    message: Deserializing untrusted data with pickle.loads.
+    pattern: pickle.loads($DATA)
+
+  - id: shadowprobe-python-subprocess-shell
+    languages: [python]
+    severity: ERROR
+    message: subprocess invoked with shell=True.
+    pattern: subprocess.$F(..., shell=True, ...)
+
+  - id: shadowprobe-java-insecure-deserialization
+    languages: [java]
+    severity: ERROR
+    message: ObjectInputStream used on untrusted or serialized input.
+    pattern-either:
+      - pattern: new ObjectInputStream(...)
+      - pattern: |
+          try (ObjectInputStream $OIS = new ObjectInputStream(...)) {
+            ...
+          }
+
+  - id: shadowprobe-java-xxe-xmlinputfactory
+    languages: [java]
+    severity: WARNING
+    message: XMLInputFactory created without visible hardening in the same code path.
+    pattern: XMLInputFactory.newInstance()
+
+  - id: shadowprobe-java-sqli-create-statement-direct
+    languages: [java]
+    severity: ERROR
+    message: Raw JDBC Statement executes SQL built from string concatenation.
+    patterns:
+      - pattern-either:
+          - pattern: $CONN.createStatement(...).executeQuery("..." + $INPUT + "...")
+          - pattern: $CONN.createStatement().executeQuery("..." + $INPUT + "...")
+
+  - id: shadowprobe-java-sqli-statement-variable
+    languages: [java]
+    severity: ERROR
+    message: JDBC Statement executes a query variable built with string concatenation.
+    patterns:
+      - pattern-inside: |
+          $QUERY = "..." + $INPUT + "...";
+          ...
+      - pattern-either:
+          - pattern: $STMT.executeQuery($QUERY)
+          - pattern: $STMT.execute($QUERY)
+          - pattern: $CONN.createStatement(...).executeQuery($QUERY)
+          - pattern: $CONN.createStatement().executeQuery($QUERY)

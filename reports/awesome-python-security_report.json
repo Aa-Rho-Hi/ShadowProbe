@@ -1,0 +1,21 @@
+{
+  "repository": {
+    "url": "https://github.com/guardrailsio/awesome-python-security",
+    "local_path": "/Users/roheeeee/ShadowProbe/data/repositories/awesome-python-security"
+  },
+  "repository_profile": {
+    "total_files": 3,
+    "source_files": 0,
+    "languages": {},
+    "dominant_language": null,
+    "is_docs_heavy": true,
+    "notes": [
+      "No supported source files were found. This repository appears to be documentation, metadata, or a curated list."
+    ]
+  },
+  "summary": {
+    "total_findings": 0,
+    "by_level": {}
+  },
+  "findings": []
+}

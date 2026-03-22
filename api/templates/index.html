@@ -1,0 +1,701 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ShadowProbe</title>
+  <style>
+    :root {
+      --bg: #f2eee4;
+      --panel: #fffaf0;
+      --panel-alt: #f7f1e3;
+      --ink: #1d1b18;
+      --muted: #665f54;
+      --accent: #a63d28;
+      --accent-dark: #6f2416;
+      --line: #d8c9ac;
+      --shadow: 0 18px 60px rgba(54, 36, 18, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      font-family: Georgia, "Times New Roman", serif;
+      background:
+        radial-gradient(circle at top left, rgba(166, 61, 40, 0.14), transparent 28%),
+        radial-gradient(circle at right center, rgba(116, 86, 53, 0.16), transparent 24%),
+        linear-gradient(180deg, #f7f3eb 0%, var(--bg) 100%);
+      min-height: 100vh;
+    }
+
+    .shell {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 48px 20px 72px;
+    }
+
+    .hero {
+      display: grid;
+      gap: 18px;
+      margin-bottom: 28px;
+    }
+
+    .eyebrow {
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      font-size: 0.78rem;
+      color: var(--accent-dark);
+      font-weight: 700;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2.4rem, 6vw, 5rem);
+      line-height: 0.96;
+      max-width: 10ch;
+    }
+
+    .hero p {
+      margin: 0;
+      max-width: 62ch;
+      color: var(--muted);
+      font-size: 1.05rem;
+      line-height: 1.65;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(280px, 0.85fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    .panel {
+      background: rgba(255, 250, 240, 0.94);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+      border-radius: 24px;
+      padding: 28px;
+      backdrop-filter: blur(6px);
+    }
+
+    .panel h2,
+    .panel h3 {
+      margin-top: 0;
+      margin-bottom: 14px;
+      font-size: 1.3rem;
+    }
+
+    form {
+      display: grid;
+      gap: 18px;
+    }
+
+    label {
+      display: grid;
+      gap: 8px;
+      font-weight: 700;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-weight: 400;
+      font-size: 0.95rem;
+    }
+
+    input {
+      width: 100%;
+      padding: 15px 16px;
+      border-radius: 14px;
+      border: 1px solid #cbb89c;
+      background: #fffdf8;
+      font: inherit;
+      color: var(--ink);
+    }
+
+    input:focus {
+      outline: 2px solid rgba(166, 61, 40, 0.24);
+      border-color: var(--accent);
+    }
+
+    button {
+      border: 0;
+      background: linear-gradient(135deg, var(--accent) 0%, #c76d31 100%);
+      color: #fffaf5;
+      padding: 15px 18px;
+      border-radius: 999px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 160ms ease, box-shadow 160ms ease;
+      box-shadow: 0 10px 30px rgba(166, 61, 40, 0.25);
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 14px 34px rgba(166, 61, 40, 0.3);
+    }
+
+    .error {
+      border: 1px solid #d19a8c;
+      background: #fff2ef;
+      color: #6d2617;
+      padding: 14px 16px;
+      border-radius: 14px;
+      line-height: 1.5;
+    }
+
+    .stat-list {
+      display: grid;
+      gap: 14px;
+      margin-top: 18px;
+    }
+
+    .stat {
+      padding: 14px 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .stat strong {
+      display: block;
+      font-size: 1.5rem;
+      margin-bottom: 4px;
+    }
+
+    .mini {
+      color: var(--muted);
+      font-size: 0.95rem;
+      line-height: 1.55;
+    }
+
+    .footer-note {
+      margin-top: 18px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .app-shell {
+      display: grid;
+      gap: 22px;
+      margin-top: 24px;
+    }
+
+    .app-panel {
+      background: rgba(255, 250, 240, 0.94);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+      border-radius: 24px;
+      padding: 28px;
+      backdrop-filter: blur(6px);
+    }
+
+    .status {
+      display: none;
+      margin-top: 16px;
+      padding: 16px 18px;
+      border-radius: 16px;
+      line-height: 1.5;
+      border: 1px solid var(--line);
+      background: var(--panel-alt);
+    }
+
+    .status.visible {
+      display: block;
+    }
+
+    .status.busy {
+      border-color: #d4b06c;
+      background: #fff6df;
+      color: #6a4c15;
+    }
+
+    .status.error {
+      border-color: #d19a8c;
+      background: #fff2ef;
+      color: #6d2617;
+    }
+
+    .pulse {
+      display: inline-flex;
+      gap: 6px;
+      margin-left: 8px;
+      vertical-align: middle;
+    }
+
+    .pulse span {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: currentColor;
+      animation: pulse 1.2s infinite ease-in-out;
+    }
+
+    .pulse span:nth-child(2) {
+      animation-delay: 0.15s;
+    }
+
+    .pulse span:nth-child(3) {
+      animation-delay: 0.3s;
+    }
+
+    .results-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .summary-card {
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 16px;
+      background: #fffdf8;
+    }
+
+    .summary-card strong {
+      display: block;
+      font-size: 1.75rem;
+      margin-bottom: 4px;
+    }
+
+    .result-meta,
+    .recent-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .meta-row {
+      padding: 14px 0;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      line-height: 1.55;
+      word-break: break-word;
+    }
+
+    .finding-list {
+      display: grid;
+      gap: 16px;
+      margin-top: 18px;
+    }
+
+    .finding-card {
+      border: 1px solid var(--line);
+      border-left: 10px solid #c9851a;
+      border-radius: 18px;
+      padding: 18px;
+      background: #fffdf8;
+    }
+
+    .finding-card.critical { border-left-color: #7a1f14; }
+    .finding-card.high { border-left-color: #b14a1d; }
+    .finding-card.medium { border-left-color: #c9851a; }
+    .finding-card.low { border-left-color: #3d6c5d; }
+
+    .finding-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .chip {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 0.9rem;
+      background: var(--panel);
+    }
+
+    pre {
+      margin: 12px 0 0;
+      padding: 14px;
+      border-radius: 14px;
+      overflow-x: auto;
+      background: #241d19;
+      color: #f7efe7;
+      font-size: 0.92rem;
+      line-height: 1.55;
+    }
+
+    .empty-state {
+      border: 1px dashed var(--line);
+      border-radius: 18px;
+      padding: 22px;
+      background: #fffdf8;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .recent-item {
+      display: block;
+      text-decoration: none;
+      color: inherit;
+      padding: 14px 16px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: #fffdf8;
+    }
+
+    .recent-item strong {
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    @keyframes pulse {
+      0%, 80%, 100% {
+        transform: scale(0.6);
+        opacity: 0.45;
+      }
+      40% {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+
+    @media (max-width: 860px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      .panel {
+        padding: 22px;
+      }
+
+      .app-panel {
+        padding: 22px;
+      }
+    }
+
+    @media (max-width: 920px) {
+      .summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 560px) {
+      .summary-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <section class="hero">
+      <div class="eyebrow">Autonomous Security Research</div>
+      <h1>ShadowProbe</h1>
+      <p>
+        Analyze a GitHub repository with static scanning, LLM-assisted vulnerability reasoning,
+        contextual risk scoring, and report generation from one interface.
+      </p>
+    </section>
+
+    <section class="grid">
+      <article class="panel">
+        <h2>Run Analysis</h2>
+        {% if error_message %}
+        <div class="error">{{ error_message }}</div>
+        {% endif %}
+        <form id="scan-form">
+          <label>
+            GitHub Repository URL
+            <span class="hint">Example: https://github.com/owner/project</span>
+            <input
+              type="url"
+              id="repository_url"
+              name="repository_url"
+              value="{{ repository_url or '' }}"
+              placeholder="https://github.com/owner/project"
+              required
+            >
+          </label>
+
+          <label>
+            OpenAI Model
+            <span class="hint">Used only if <code>OPENAI_API_KEY</code> is available.</span>
+            <input
+              type="text"
+              id="openai_model"
+              name="openai_model"
+              value="{{ default_model }}"
+              placeholder="gpt-4.1-mini"
+            >
+          </label>
+
+          <button id="scan-button" type="submit">Launch ShadowProbe</button>
+        </form>
+        <div id="scan-status" class="status" aria-live="polite"></div>
+        <p class="footer-note">
+          Scans now run as background jobs with progress polling. OpenAI analysis is applied to
+          the highest-priority findings when <code>OPENAI_API_KEY</code> is configured.
+        </p>
+      </article>
+
+      <aside class="panel">
+        <h3>Recent Reports</h3>
+        <div id="recent-reports" class="recent-list">
+          {% if recent_reports %}
+            {% for report in recent_reports %}
+            <a class="recent-item" href="{{ url_for('view_report_file', report_name=report.markdown_name) }}" target="_blank" rel="noreferrer">
+              <strong>{{ report.repository_url }}</strong>
+              <div class="mini">{{ report.json_path }}</div>
+            </a>
+            {% endfor %}
+          {% else %}
+          <div class="mini">No reports yet. Run a scan to populate the dashboard.</div>
+          {% endif %}
+        </div>
+      </aside>
+    </section>
+
+    <section class="app-shell">
+      <article id="results-panel" class="app-panel hidden">
+        <div class="results-header">
+          <div>
+            <div class="eyebrow">Live Results</div>
+            <h2 id="results-title">Latest Scan</h2>
+          </div>
+          <div id="report-links" class="mini"></div>
+        </div>
+        <div id="summary-grid" class="summary-grid"></div>
+        <div id="result-meta" class="result-meta"></div>
+        <div id="findings-list" class="finding-list"></div>
+      </article>
+    </section>
+  </main>
+  <script>
+    const form = document.getElementById("scan-form");
+    const statusBox = document.getElementById("scan-status");
+    const scanButton = document.getElementById("scan-button");
+    const resultsPanel = document.getElementById("results-panel");
+    const resultsTitle = document.getElementById("results-title");
+    const summaryGrid = document.getElementById("summary-grid");
+    const resultMeta = document.getElementById("result-meta");
+    const findingsList = document.getElementById("findings-list");
+    const reportLinks = document.getElementById("report-links");
+    const recentReports = document.getElementById("recent-reports");
+    let activeJobId = null;
+
+    function setStatus(message, kind = "busy") {
+      statusBox.className = `status visible ${kind}`;
+      statusBox.innerHTML = message;
+    }
+
+    function clearStatus() {
+      statusBox.className = "status";
+      statusBox.textContent = "";
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+    }
+
+    function renderSummary(result) {
+      const byLevel = result.report.summary.by_level || {};
+      const cards = [
+        ["Total Findings", result.counts.total_findings],
+        ["Source Files", result.repository_profile.source_files],
+        ["Bandit", result.counts.bandit_findings],
+        ["Semgrep", result.counts.semgrep_findings],
+        ["Heuristic", result.counts.heuristic_findings],
+        ["Critical", byLevel.critical || 0],
+        ["High", byLevel.high || 0],
+      ];
+      summaryGrid.innerHTML = cards.map(([label, value]) => `
+        <div class="summary-card">
+          <strong>${escapeHtml(value)}</strong>
+          <span>${escapeHtml(label)}</span>
+        </div>
+      `).join("");
+    }
+
+    function renderMeta(result) {
+      const notes = (result.repository_profile.notes || [])
+        .map((note) => `<div><strong>Note:</strong> ${escapeHtml(note)}</div>`)
+        .join("");
+      const languages = Object.entries(result.repository_profile.languages || {});
+      const languageText = languages.length
+        ? languages.map(([name, count]) => `${name}: ${count}`).join(", ")
+        : "none detected";
+
+      resultMeta.innerHTML = `
+        <div class="meta-row"><strong>Repository:</strong> ${escapeHtml(result.repository.url)}</div>
+        <div class="meta-row"><strong>Local path:</strong> ${escapeHtml(result.repository.local_path)}</div>
+        <div class="meta-row"><strong>Reused checkout:</strong> ${escapeHtml(result.repository.reused_existing_checkout)}</div>
+        <div class="meta-row"><strong>Languages:</strong> ${escapeHtml(languageText)}</div>
+        <div class="meta-row"><strong>AI model:</strong> ${escapeHtml(result.ai.model)} | <strong>LLM enabled:</strong> ${escapeHtml(result.ai.llm_enabled)} | <strong>LLM candidate cap:</strong> ${escapeHtml(result.ai.llm_max_findings)}</div>
+        ${notes ? `<div class="meta-row">${notes}</div>` : ""}
+      `;
+    }
+
+    function renderFindings(result) {
+      const findings = result.report.findings || [];
+      if (!findings.length) {
+        const message = result.repository_profile.source_files === 0
+          ? "This repository does not contain supported source files for ShadowProbe to analyze. Zero findings are expected for this scan."
+          : "No findings were prioritized for this repository. It may be clean, or the active ruleset may need broader coverage.";
+        findingsList.innerHTML = `<div class="empty-state">${escapeHtml(message)}</div>`;
+        return;
+      }
+
+      findingsList.innerHTML = findings.map((finding) => `
+        <article class="finding-card ${escapeHtml(finding.risk_level)}">
+          <div class="finding-head">
+            <div><strong>${escapeHtml(finding.title)}</strong></div>
+            <div><strong>${escapeHtml(finding.risk_score)}</strong>/100</div>
+          </div>
+          <div class="chips">
+            <span class="chip">Tool: ${escapeHtml(finding.tool)}</span>
+            <span class="chip">Rule: ${escapeHtml(finding.rule_id)}</span>
+            <span class="chip">Severity: ${escapeHtml(finding.severity)}</span>
+            <span class="chip">Risk: ${escapeHtml(finding.risk_level)}</span>
+            <span class="chip">Exploitability: ${escapeHtml(finding.exploitability)}</span>
+          </div>
+          <div class="mini"><strong>Location:</strong> ${escapeHtml(finding.file_path)}:${escapeHtml(finding.line_start)}</div>
+          <div class="mini"><strong>Vulnerability type:</strong> ${escapeHtml(finding.vulnerability_type || finding.title)}</div>
+          <div class="mini"><strong>Static finding:</strong> ${escapeHtml(finding.message)}</div>
+          <div class="mini"><strong>AI reasoning:</strong> ${escapeHtml(finding.ai_reasoning || "No AI reasoning available.")}</div>
+          <div class="mini"><strong>Impact:</strong> ${escapeHtml(finding.impact || "No impact assessment available.")}</div>
+          <div class="mini"><strong>Attack scenario:</strong> ${escapeHtml(finding.attack_scenario || "No attack scenario available.")}</div>
+          <div class="mini"><strong>Remediation:</strong> ${escapeHtml(finding.remediation || "No remediation guidance available.")}</div>
+          <div class="mini"><strong>OpenAI-assisted:</strong> ${escapeHtml(finding.llm_used)}</div>
+          <pre>${escapeHtml(finding.vulnerable_snippet || "")}</pre>
+        </article>
+      `).join("");
+    }
+
+    function renderReport(result) {
+      resultsPanel.classList.remove("hidden");
+      resultsTitle.textContent = result.repository.url;
+      reportLinks.innerHTML = `
+        JSON: <code>${escapeHtml(result.json_report_path)}</code><br>
+        Markdown: <code>${escapeHtml(result.markdown_report_path)}</code>
+      `;
+      renderSummary(result);
+      renderMeta(result);
+      renderFindings(result);
+      resultsPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function renderRecentReports(reports) {
+      if (!reports.length) {
+        recentReports.innerHTML = `<div class="mini">No reports yet. Run a scan to populate the dashboard.</div>`;
+        return;
+      }
+
+      recentReports.innerHTML = reports.map((report) => `
+        <a class="recent-item" href="/reports/${encodeURIComponent(report.markdown_name)}" target="_blank" rel="noreferrer">
+          <strong>${escapeHtml(report.repository_url)}</strong>
+          <div class="mini">${escapeHtml(report.json_path)}</div>
+        </a>
+      `).join("");
+    }
+
+    async function refreshRecentReports() {
+      try {
+        const response = await fetch("/api/reports/recent");
+        if (!response.ok) {
+          return;
+        }
+        const payload = await response.json();
+        renderRecentReports(payload.reports || []);
+      } catch (error) {
+        console.error(error);
+      }
+    }
+
+    async function pollJob(jobId) {
+      activeJobId = jobId;
+      while (activeJobId === jobId) {
+        const response = await fetch(`/api/jobs/${jobId}`);
+        const payload = await response.json();
+        if (!response.ok) {
+          throw new Error(payload.error || "Unable to fetch job status.");
+        }
+
+        setStatus(`${escapeHtml(payload.stage)} · ${escapeHtml(payload.message)} (${escapeHtml(payload.progress)}%)`, "busy");
+
+        if (payload.status === "completed") {
+          renderReport(payload.result);
+          setStatus("Scan complete. Results rendered below.", "busy");
+          await refreshRecentReports();
+          return;
+        }
+
+        if (payload.status === "failed") {
+          throw new Error(payload.error || "Scan failed.");
+        }
+
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+      }
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const repositoryUrl = document.getElementById("repository_url").value.trim();
+      const openaiModel = document.getElementById("openai_model").value.trim();
+      if (!repositoryUrl) {
+        setStatus("Repository URL is required.", "error");
+        return;
+      }
+
+      scanButton.disabled = true;
+      setStatus(
+        `Queueing background scan job
+         <span class="pulse"><span></span><span></span><span></span></span>`,
+        "busy"
+      );
+
+      try {
+        const response = await fetch("/api/jobs", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            repository_url: repositoryUrl,
+            openai_model: openaiModel
+          })
+        });
+        const payload = await response.json();
+        if (!response.ok) {
+          throw new Error(payload.error || "Scan failed.");
+        }
+        await pollJob(payload.job_id);
+      } catch (error) {
+        setStatus(escapeHtml(error.message || "Scan failed."), "error");
+      } finally {
+        scanButton.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
